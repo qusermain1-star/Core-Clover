@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Clover Dashboard</title>
+
+  <!-- Styles หลักของโปรเจกต์ -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Thai / Numeric Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2
+    ?family=Bai+Jamjuree:wght@400;600;700
+    &family=Bebas+Neue
+    &family=Chakra+Petch:wght@400;600;700
+    &family=IBM+Plex+Sans+Thai:wght@400;600;700
+    &family=Inter:wght@400;600;700;800
+    &family=Itim
+    &family=Kodchasan:wght@400;600;700
+    &family=Kanit:wght@400;600;700;800
+    &family=Mitr:wght@300;400;600;700
+    &family=Noto+Sans+Thai:wght@400;600;700
+    &family=Noto+Serif+Thai:wght@400;600;700
+    &family=Oswald:wght@400;600;700
+    &family=Prompt:wght@400;600;700;800
+    &family=Pridi:wght@400;600;700
+    &family=Roboto+Mono:wght@400;600;700
+    &family=Sarabun:wght@400;600;700
+    &family=Sriracha&display=swap" rel="stylesheet">
+
+  <!-- ===== CSS เฉพาะหน้าพรีวิว/ตัวแก้ไข ===== -->
+  <style>
+    /* ===== Preview Stage (ภาพจัตุรัส + overlay) ===== */
+    .layout-stage{ position:relative; margin-top:10px; }
+    .layout-stage .preview{
+      width:100%; max-height:360px; object-fit:contain; background:#000;
+      border:1px solid rgba(0,0,0,.1); border-radius:12px; display:block;
+    }
+    .preview-square{
+      width:min(1200px,100%); aspect-ratio:1/1; position:relative;
+      margin:0 auto; background:#000; border-radius:12px; overflow:hidden;
+    }
+    .preview-square > img.preview{
+      position:absolute; inset:0; width:100%; height:100%;
+      object-fit:contain; display:block;
+    }
+
+    /* กล่องลาก/ย่อ (บังคับจัตุรัส) */
+    .overlay-box{
+      position:absolute; inset:auto; display:none; aspect-ratio:1/1;
+      border:2px dashed #7b61ff; background:rgba(123,97,255,.12);
+      border-radius:12px; cursor:move; box-sizing:border-box;
+      max-width:100%; max-height:100%;
+    }
+    .overlay-handle{
+      position:absolute; right:-8px; bottom:-8px; width:16px; height:16px;
+      background:#7b61ff; border-radius:4px; cursor:nwse-resize;
+    }
+
+    /* ฟอร์มแบบกริดอเนกประสงค์ */
+    .layout-grid{
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:12px; margin-top:12px;
+    }
+    .layout-grid .input{ width:100%; }
+
+    /* Easy Slots toolbar */
+    .easybar{
+      display:flex; align-items:center; gap:8px;
+      margin:12px 0 6px; color:#cfd3ee; flex-wrap:wrap;
+    }
+    .easybar .sep{ width:1px; height:20px; background:rgba(255,255,255,.12); }
+    .easy-label{ position:absolute; transform:translate(-50%,-50%); font-weight:800;
+      padding:2px 6px; color:#fff; border:1px dashed rgba(255,255,255,.35); border-radius:6px;
+      background:rgba(0,0,0,.15); user-select:none; cursor:move }
+
+    /* รายการตำแหน่งชื่อหวย (หลายอัน) */
+    #marketLabelsList{ display:flex; flex-direction:column; gap:8px; margin:8px 0 12px; }
+    .ml-row{
+      display:grid; grid-template-columns:1.5fr 70px 70px 70px 90px 56px auto;
+      gap:8px; align-items:center;
+    }
+    .ml-text{ padding:6px 8px; }
+    .ml-num{ width:100%; padding:6px 8px; }
+    .ml-align{ padding:6px 8px; }
+    .ml-color{
+      width:56px; height:36px; padding:0;
+      border:1px solid rgba(255,255,255,.15); border-radius:8px; background:transparent;
+    }
+    .ml-del{
+      background:#d95c5c; color:#fff; border:none; padding:6px 10px;
+      border-radius:6px; cursor:pointer;
+    }
+    .ml-del:hover{ filter:brightness(.9); }
+
+    /* กล่องรายชื่อผู้ใช้แบบเลื่อน */
+    .user-list-wrapper{
+      max-height:400px; overflow-y:auto; margin-top:12px;
+      border:1px solid rgba(255,255,255,0.08); border-radius:10px;
+    }
+
+    /* จัดตัวอักษรกลาง + ปุ่ม ok ไล่เฉด */
+    #niceModal .modal-body p { margin: 6px 0 0; text-align:center; color:#cfd3ee; }
+    #niceOk.btn{
+      background: linear-gradient(135deg,#7bdaf3,#9ef3b0);
+      color:#0b1220; border:0;
+    }
+    #niceOk.btn:hover{ filter:brightness(.96); }
+    
+    /* กลุ่มปุ่มแนวทาง */
+    .btn-group{
+      display:flex;
+      flex:1 1 100%;
+      gap:10px;
+      margin-top:8px;
+    }
+    .btn-group .btn{
+      flex:1;                 /* ยืดให้กว้างเท่า ๆ กัน */
+      padding:12px 0;         /* ให้สูงขึ้น ดูเต็ม */
+      border-radius:10px;
+      text-align:center;
+      font-weight:600;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ===== Topbar ===== -->
+  <div class="topbar">
+    <div class="title">Admin Clover Dashboard</div>
+    <div class="right">
+      <div class="avatar">A</div>
+      <button class="btn btn-ghost" onclick="logout()">LOGOUT</button>
+    </div>
+  </div>
+
+  <!-- ===== สมัครผู้ใช้ใหม่ ===== -->
+  <div class="card" style="width:min(980px,96vw)">
+    <div class="card-header">
+      <div class="brand-badge">+</div>
+      <div>
+        <div class="card-title">สมัครผู้ใช้งาน</div>
+        <div class="card-sub">สร้างบัญชีผู้ใช้สำหรับเข้าสู่ระบบ</div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="field" style="flex:1 1 200px">
+        <label class="label">ชื่อที่แสดง</label>
+        <input id="newDisplay" class="input" placeholder="Clover" />
+      </div>
+
+      <div class="row" style="gap:16px; flex-wrap:wrap">
+        <div class="field" style="flex:1 1 220px">
+          <label class="label">Username</label>
+          <input id="newUser" class="input" placeholder="username" />
+        </div>
+        <div class="field" style="flex:1 1 220px">
+          <label class="label">Password</label>
+          <input id="newPass" class="input" type="password" placeholder="password" />
+        </div>
+        <div class="field" style="flex:0 0 180px; align-self:flex-end">
+          <button class="btn" onclick="addUser()">เพิ่มผู้ใช้</button>
+        </div>
+      </div>
+
+      <div id="niceModal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-card small" style="max-width:420px">
+          <div class="modal-head">
+            <strong id="niceTitle">แจ้งเตือน</strong>
+          </div>
+          <div class="modal-body">
+            <p id="niceMsg"></p>
+          </div>
+          <div class="modal-foot" style="justify-content:center; gap:10px">
+            <button class="btn" id="niceOk">ตกลง</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- รายชื่อผู้ใช้ -->
+      <div class="user-list-wrapper">
+        <div class="list" id="userList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modal: ตั้งค่าแนวทาง (Config) ===== -->
+  <div id="cfgModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div style="font-weight:800">
+          ตั้งค่าใบแนวทางสำหรับ
+          <span id="cfgUser" style="color:var(--primary)"></span>
+        </div>
+        <button class="btn btn-ghost" onclick="closeCfg()">ปิด</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Action bar -->
+        <div class="row" style="gap:10px; justify-content:flex-end; margin:-8px 0 8px">
+          <label class="row" style="gap:6px; margin-right:auto">
+            <input id="cfgCompact" type="checkbox"> โหมดกระชับ
+          </label>
+          <button class="btn btn-ghost" id="btnCollapseAll" type="button">พับทั้งหมด</button>
+          <button class="btn" id="btnExpandAll" type="button">กางทั้งหมด</button>
+          <button class="btn" onclick="saveCfg()">บันทึก</button>
+          <button class="btn btn-ghost" onclick="previewCfg()">พรีวิว</button>
+        </div>
+
+        <!-- Selector ใบแนวทาง -->
+        <div class="row guide-toolbar" style="margin:8px 0 6px">
+          <div class="field" style="flex:1 1 240px">
+            <label class="label">ใบแนวทาง</label>
+            <select id="guideSelect" class="input"></select>
+          </div>
+          <div class="field" style="flex:1 1 200px">
+            <label class="label">ชื่อใบแนวทาง</label>
+            <input id="guideName" class="input" placeholder="เช่น ใบหลัก, VIP" />
+          </div>
+          <div class="field" style="flex:0 0 auto">
+            <label class="label">สถานะ</label>
+            <label class="row" style="gap:6px">
+              <input id="guideEnabled" type="checkbox" checked> ใช้งาน
+            </label>
+          </div>
+          <!-- ปุ่มจัดเป็นกลุ่ม -->
+          <div class="btn-group">
+            <button type="button" class="btn btn-ghost" id="btnGuideAdd">+ เพิ่มใบ</button>
+            <button type="button" class="btn btn-ghost" id="btnGuideClone">ทำซ้ำ</button>
+            <button type="button" class="btn danger" id="btnGuideDel">ลบ</button>
+          </div>
+        </div>
+
+        <!-- SECTION: รูปภาพ & เปิดใช้งาน -->
+        <div class="section open" data-sec="image">
+          <div class="section-head" data-toggle>
+            <div class="section-title">รูปภาพ & การเปิดใช้งาน</div>
+            <div class="chev">›</div>
+          </div>
+          <div class="section-body">
+            <div class="layout-grid">
+              <div class="field">
+                <label class="label">อัปโหลดรูปแนวทาง (PNG)</label>
+                <input id="cfgImgFile" class="input" type="file" accept="image/png" />
+                <div class="meta">รองรับ PNG • ระบบจะย่อภาพอัตโนมัติสูงสุด 1200×1200px</div>
+              </div>
+              <div class="field" style="max-width:220px">
+                <label class="label">เปิดป๊อปอัพ</label>
+                <label style="display:flex; gap:8px; align-items:center; color:#cfd3ee">
+                  <input id="cfgEnabled" type="checkbox" checked /> แสดงต่อผู้ใช้
+                </label>
+              </div>
+            </div>
+
+            <!-- พรีวิวภาพแบบจัตุรัส + กล่องลาก/ย่อ -->
+            <div class="preview-square" style="margin-top:10px">
+              <img id="cfgPreview" class="preview" alt="ตัวอย่างรูปแนวทาง" />
+              <div id="overlayBox" class="overlay-box">
+                <div class="overlay-handle" title="Resize"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: การสุ่มชุดตัวเลข -->
+        <div class="section open" data-sec="rng">
+          <div class="section-head" data-toggle>
+            <div class="section-title">การสุ่มชุดตัวเลข</div>
+            <div class="chev">›</div>
+          </div>
+          <div class="section-body">
+            <div class="layout-grid">
+              <div class="field">
+                <label class="label">โหมด</label>
+                <select id="cfgDigits" class="input">
+                  <option value="1">1 หลัก</option>
+                  <option value="2">2 หลัก</option>
+                  <option value="3">3 หลัก</option>
+                  <option value="4">4 หลัก</option>
+                  <option value="5">5 หลัก</option>
+                  <option value="6">6 หลัก</option>
+                  <option value="7">7 หลัก</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="label">จำนวนชุด (1–50)</label>
+                <input id="cfgCount" class="input" type="number" min="1" max="50" value="10" />
+              </div>
+              <div class="field">
+                <label class="label">Seed เริ่มต้น (optional)</label>
+                <input id="cfgSeed" class="input" placeholder="เช่น 1-10-2567 หรือ lucky-99" />
+              </div>
+              <div class="field">
+                <label class="label">ตัวเลือก</label>
+                <label style="display:flex; gap:8px; align-items:center; color:#cfd3ee">
+                  <input id="cfgUnique" type="checkbox" checked /> ไม่ให้ซ้ำ
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: รูปแบบตัวเลข (Grid) -->
+        <div class="section open" data-sec="grid">
+          <div class="section-head" data-toggle>
+            <div class="section-title">รูปแบบตัวเลข (Grid)</div>
+            <div class="chev">›</div>
+          </div>
+          <div class="section-body">
+            <div class="layout-grid">
+              <div class="field"><label class="label">คอลัมน์</label><input id="lyCols" class="input" type="number" min="1" max="10" value="5" /></div>
+              <div class="field"><label class="label">ขนาดฟอนต์ (px)</label><input id="lyFont" class="input" type="number" min="16" max="96" value="40" /></div>
+              <div class="field"><label class="label">สีตัวเลข</label><input id="lyColor" class="input" type="color" value="#ffffff" /></div>
+              <div class="field"><label class="label">ความทึบกล่อง (%)</label><input id="lyOpacity" class="input" type="number" min="0" max="100" value="75" /></div>
+              <div class="field"><label class="label">สีพื้นกล่อง</label><input id="lyBg" class="input" type="color" value="#000000" /></div>
+              <div class="field"><label class="label">ระยะขอบใน (px)</label><input id="lyPad" class="input" type="number" min="0" max="48" value="18" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: โหมดวางเลขแบบจุด (Slots) -->
+        <div class="section" data-sec="slots">
+          <div class="section-head" data-toggle>
+            <div class="section-title">โหมดวางเลขแบบจุด (Slots)</div>
+            <div class="chev">›</div>
+          </div>
+          <div class="section-body">
+            <div class="easybar" id="easyBar">
+              <span>โหมดวางเลขง่าย</span>
+              <button type="button" class="btn" id="easyToggle">เปิด</button>
+              <span class="sep"></span>
+              <button type="button" class="btn btn-ghost" id="easyAdd">+ เพิ่มจุด</button>
+              <button type="button" class="btn btn-ghost" id="easyClear">ลบทั้งหมด</button>
+              <span class="sep"></span>
+              <button type="button" class="btn btn-ghost" id="easyFontDec">–</button>
+              <span id="easyFontVal">40px</span>
+              <button type="button" class="btn btn-ghost" id="easyFontInc">+</button>
+              <span class="sep"></span>
+              <label class="label" style="margin:0 6px 0 0">สี</label>
+              <input id="easyColor" class="input" type="color" value="#ffffff" style="width:52px; padding:0" />
+            </div>
+
+            <div class="layout-grid">
+              <div class="field">
+                <label class="label">จำนวนหลักต่อจุด</label>
+                <select id="easyDigits" class="input">
+                  <option value="1">1 หลัก</option>
+                  <option value="2" selected>2 หลัก</option>
+                  <option value="3">3 หลัก</option>
+                  <option value="4">4 หลัก</option>
+                  <option value="5">5 หลัก</option>
+                  <option value="6">6 หลัก</option>
+                  <option value="7">7 หลัก</option>
+                </select>
+              </div>
+
+              <!-- ฟอนต์ตัวเลข (Grid / fallback slots) -->
+              <div class="field">
+                <label class="label">ฟอนต์ตัวเลข (Grid)</label>
+                <select id="numFontFamily" class="input">
+                  <option value="'Kanit',ui-sans-serif">Kanit</option>
+                  <option value="'Prompt',ui-sans-serif">Prompt</option>
+                  <option value="'Sarabun',ui-sans-serif">Sarabun</option>
+                  <option value="'Mitr',ui-sans-serif">Mitr</option>
+                  <option value="'Pridi',ui-sans-serif">Pridi (Serif)</option>
+                  <option value="'Chakra Petch',ui-sans-serif">Chakra Petch</option>
+                  <option value="'IBM Plex Sans Thai',ui-sans-serif">IBM Plex Sans Thai</option>
+                  <option value="'Noto Sans Thai',ui-sans-serif">Noto Sans Thai</option>
+                  <option value="'Noto Serif Thai',serif">Noto Serif Thai</option>
+                  <option value="'Bai Jamjuree',ui-sans-serif">Bai Jamjuree</option>
+                  <option value="'Kodchasan',ui-sans-serif">Kodchasan</option>
+                  <option value="'Sriracha',cursive">Sriracha</option>
+                  <option value="'Oswald',ui-sans-serif">Oswald (เลขเด่น)</option>
+                  <option value="'Bebas Neue',ui-sans-serif">Bebas Neue (เลขเด่น)</option>
+                  <option value="'Inter',ui-sans-serif">Inter</option>
+                  <option value="'Roboto Mono',monospace">Roboto Mono (เลขคงที่)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION: ชื่อหวย & วันที่ -->
+        <div class="section" data-sec="labels">
+          <div class="section-head" data-toggle>
+            <div class="section-title">ชื่อหวย & วันที่</div>
+            <div class="chev">›</div>
+          </div>
+
+          <div class="section-body">
+            <!-- ชื่อหวยหลัก -->
+            <div class="row" style="justify-content:space-between">
+              <strong>ชื่อหวย (ลากจุดบนรูปเพื่อย้าย)</strong>
+              <label class="row" style="gap:6px"><input id="mlEnable" type="checkbox" checked> แสดง</label>
+            </div>
+
+            <div class="layout-grid" id="mlPanel">
+              <label class="field">
+                <span class="label">รูปแบบชื่อหวย</span>
+                <input id="mlText" class="input" placeholder="{MARKET}" value="{MARKET}">
+              </label>
+              <label class="field"><span class="label">ขนาด (px)</span><input id="mlFont" class="input" type="number" min="8" max="200" value="28"></label>
+              <label class="field"><span class="label">X (%)</span><input id="mlX" class="input" type="number" min="0" max="100" value="50"></label>
+              <label class="field"><span class="label">Y (%)</span><input id="mlY" class="input" type="number" min="0" max="100" value="10"></label>
+              <label class="field"><span class="label">หมุน (°)</span><input id="mlRot" class="input" type="number" min="-180" max="180" value="0"></label>
+              <label class="field"><span class="label">สี</span><input id="mlColor" class="input" type="color" value="#ffffff"></label>
+              <label class="field"><span class="label">สีขอบ</span><input id="mlStroke" class="input" type="color" value="#000000"></label>
+              <label class="field"><span class="label">ความหนาขอบ</span><input id="mlStrokeW" class="input" type="number" min="0" max="20" value="6"></label>
+              <label class="field">
+                <span class="label">จัดแนว</span>
+                <select id="mlAlign" class="input">
+                  <option value="left">ซ้าย</option>
+                  <option value="center" selected>กลาง</option>
+                  <option value="right">ขวา</option>
+                </select>
+              </label>
+
+              <!-- ฟอนต์ชื่อหวย -->
+              <div class="field">
+                <label class="label">ฟอนต์ชื่อหวย</label>
+                <select id="mlFontFamily" class="input">
+                  <option value="'Kanit',ui-sans-serif">Kanit</option>
+                  <option value="'Prompt',ui-sans-serif">Prompt</option>
+                  <option value="'Sarabun',ui-sans-serif">Sarabun</option>
+                  <option value="'Mitr',ui-sans-serif">Mitr</option>
+                  <option value="'Pridi',serif">Pridi (Serif)</option>
+                  <option value="'Chakra Petch',ui-sans-serif">Chakra Petch</option>
+                  <option value="'IBM Plex Sans Thai',ui-sans-serif">IBM Plex Sans Thai</option>
+                  <option value="'Noto Sans Thai',ui-sans-serif">Noto Sans Thai</option>
+                  <option value="'Noto Serif Thai',serif">Noto Serif Thai</option>
+                  <option value="'Bai Jamjuree',ui-sans-serif">Bai Jamjuree</option>
+                  <option value="'Kodchasan',ui-sans-serif">Kodchasan</option>
+                  <option value="'Sriracha',cursive">Sriracha</option>
+                  <option value="'Oswald',ui-sans-serif">Oswald</option>
+                  <option value="'Bebas Neue',ui-sans-serif">Bebas Neue</option>
+                  <option value="'Inter',ui-sans-serif">Inter</option>
+                  <option value="'Roboto Mono',monospace">Roboto Mono</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- วันที่ -->
+            <h4 style="margin:8px 0">วันที่</h4>
+            <div class="layout-grid" id="dlPanel">
+              <label class="field"><span class="label">รูปแบบวันที่</span><input id="dlFormat" class="input" value="{DD}/{MM}/{YYYY}"></label>
+              <label class="field"><span class="label">ขนาด (px)</span><input id="dlFont" class="input" type="number" min="8" max="200" value="28"></label>
+              <label class="field"><span class="label">X (%)</span><input id="dlX" class="input" type="number" min="0" max="100" value="50"></label>
+              <label class="field"><span class="label">Y (%)</span><input id="dlY" class="input" type="number" min="0" max="100" value="94"></label>
+              <label class="field"><span class="label">หมุน (°)</span><input id="dlRot" class="input" type="number" min="-180" max="180" value="0"></label>
+              <label class="field"><span class="label">สี</span><input id="dlColor" class="input" type="color" value="#ffffff"></label>
+              <label class="field"><span class="label">สีขอบ</span><input id="dlStroke" class="input" type="color" value="#000000"></label>
+              <label class="field"><span class="label">ความหนาขอบ</span><input id="dlStrokeW" class="input" type="number" min="0" max="20" value="6"></label>
+              <label class="field">
+                <span class="label">จัดแนว</span>
+                <select id="dlAlign" class="input">
+                  <option value="left">ซ้าย</option>
+                  <option value="center" selected>กลาง</option>
+                  <option value="right">ขวา</option>
+                </select>
+              </label>
+              <label class="field" style="align-self:end"><input id="dlEnable" type="checkbox" checked> แสดง</label>
+
+              <!-- ฟอนต์วันที่ -->
+              <div class="field">
+                <label class="label">ฟอนต์วันที่</label>
+                <select id="dlFontFamily" class="input">
+                  <option value="'Prompt',ui-sans-serif">Prompt</option>
+                  <option value="'Kanit',ui-sans-serif">Kanit</option>
+                  <option value="'Sarabun',ui-sans-serif">Sarabun</option>
+                  <option value="'Mitr',ui-sans-serif">Mitr</option>
+                  <option value="'Pridi',serif">Pridi (Serif)</option>
+                  <option value="'Noto Sans Thai',ui-sans-serif">Noto Sans Thai</option>
+                  <option value="'Noto Serif Thai',serif">Noto Serif Thai</option>
+                  <option value="'Bai Jamjuree',ui-sans-serif">Bai Jamjuree</option>
+                  <option value="'Inter',ui-sans-serif">Inter</option>
+                  <option value="'Roboto Mono',monospace">Roboto Mono (ตัวเลขชัด)</option>
+                </select>
+              </div>
+            </div>
+
+            <hr class="hr" />
+            <div class="field">
+              <label class="label">ตำแหน่งชื่อหวยหลายอัน</label>
+              <div id="marketLabelsList"></div>
+              <button class="btn btn-ghost" type="button" onclick="addMarketLabel()">+ เพิ่มชื่อหวย</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="meta" id="cfgMeta"></div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeCfg()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modals: แก้ไขผู้ใช้ / เปลี่ยนรหัส / ยืนยันลบ ===== -->
+  <div id="editUserModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:520px">
+      <div class="modal-head">
+        <div style="font-weight:800">แก้ไขผู้ใช้</div>
+        <button class="btn btn-ghost" onclick="closeEditUser()">ปิด</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="label">Username</label>
+          <input id="editUsername" class="input" />
+        </div>
+        <div class="field">
+          <label class="label">ชื่อที่แสดง</label>
+          <input id="editDisplay" class="input" />
+        </div>
+        <div class="meta" style="margin-top:8px">การเปลี่ยน Username จะย้ายการตั้งค่า popup ให้โดยอัตโนมัติ</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="saveEditUser()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="passModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:520px">
+      <div class="modal-head">
+        <div style="font-weight:800">เปลี่ยนรหัสผ่าน</div>
+        <button class="btn btn-ghost" onclick="closePass()">ปิด</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="label">รหัสผ่านใหม่</label>
+          <input id="pass1" class="input" type="password" placeholder="••••••••"/>
+        </div>
+        <div class="field">
+          <label class="label">ยืนยันรหัสผ่านใหม่</label>
+          <input id="pass2" class="input" type="password" placeholder="••••••••"/>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="savePass()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-card small">
+      <div class="modal-head"><strong>ยืนยันการลบผู้ใช้</strong></div>
+      <div class="modal-body">
+        <p id="confirmText" style="margin-bottom:16px"></p>
+        <div class="row" style="gap:12px; justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="closeConfirm()">ยกเลิก</button>
+          <button class="btn btn-danger" id="btnConfirmDelete">ยืนยัน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Scripts ===== -->
+  <script src="./admin.js"></script>
+</body>
+</html>
+

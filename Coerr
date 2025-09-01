@@ -1,0 +1,14 @@
+user-admin-login/
+│
+├── admin/
+│   ├── index.html         // หน้า Login Admin
+│   ├── dashboard.html     // หน้าหลัก Admin (สร้าง User)
+│   └── style.css
+│
+├── user/
+│   ├── index.html         // หน้า Login User
+│   ├── home.html          // หน้าหลัก User
+│   └── style.css
+│
+├── common/
+│   └── auth.js            // ฟังก์ชันตรวจสอบ session

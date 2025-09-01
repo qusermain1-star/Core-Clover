@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Clover Home</title>
+
+  <!-- ธีมหลัก -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- ===== CSS เฉพาะหน้า Home (ไม่มีโมดัล/สุ่มเลขแล้ว) ===== -->
+  <style>
+    /* การ์ดใบแนวทางทั้งหมด */
+    .guide-cards{
+      width:min(1200px,96vw); margin:24px auto;
+      display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr));
+      gap:16px;
+    }
+    .guide-card{
+      background:#121622; border:1px solid rgba(255,255,255,.06);
+      border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35);
+      display:flex; flex-direction:column;
+    }
+    .guide-card .head{
+      display:flex; justify-content:space-between; align-items:center;
+      padding:10px 12px; color:#cfd3ee; font-weight:700
+    }
+    .badge{ font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid rgba(255,255,255,.18) }
+    .badge.ok{ color:#7ef0b6; border-color:#1f3b33; background:rgba(17,125,89,.25) }
+    .badge.off{ color:#ffb4b4; border-color:#3c2626; background:rgba(150,55,55,.2) }
+
+    /* ภาพ + ปุ่มซ้อนบนภาพ */
+    .guide-card .img-wrap{ position:relative }
+    .guide-card .img-wrap img{
+      width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#000; cursor:pointer;
+    }
+    .guide-card .img-btn{
+      position:absolute; left:12px; right:12px; bottom:12px;
+      border:none; border-radius:10px; padding:10px 12px; cursor:pointer;
+      background:linear-gradient(135deg, var(--accent,#7b61ff), var(--accent-2,#b06cff));
+      color:#fff; font-weight:700; box-shadow:0 10px 24px rgba(0,0,0,.35);
+      opacity:0; transform:translateY(6px); transition:.18s;
+    }
+    .guide-card .img-wrap:hover .img-btn{ opacity:1; transform:translateY(0) }
+
+    /* พื้นหลังเลขลอย */
+    #numBackdrop{ position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0 }
+    .num{ position:absolute; left:var(--x,50vw); top:110vh; animation:rise var(--dur,18s) linear infinite; animation-delay:var(--delay,0s); opacity:0 }
+    .num>span{
+      display:block; font-weight:800; font-size:var(--fs,16px);
+      color:rgba(255,255,255,var(--a,.08)); text-shadow:0 1px 2px rgb(255 255 255);
+      filter:blur(.2px); animation:sway calc(var(--dur,18s)/2) ease-in-out infinite alternate;
+    }
+    @keyframes rise{ 0%{top:110vh;opacity:0} 10%{opacity:.45} 90%{opacity:.45} 100%{top:-20vh;opacity:0} }
+    @keyframes sway{ from{transform:translateX(-12px) rotate(-8deg)} to{transform:translateX(12px) rotate(8deg)} }
+
+    /* กล่องต้อนรับ */
+    .card-top{ width:min(860px,96vw); margin:0 auto 10px; position:relative; z-index:1 }
+  </style>
+</head>
+<body>
+  <!-- พื้นหลังเลขลอย -->
+  <div id="numBackdrop" aria-hidden="true"></div>
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="title">User Clover Home</div>
+    <div class="right">
+      <button class="btn btn-ghost" onclick="location.href='lotto.html'">RANDOM</button>
+      <div class="avatar" id="avatar">U</div>
+      <button class="btn btn-ghost" onclick="logout()">LOGOUT</button>
+    </div>
+  </div>
+
+  <!-- ต้อนรับ + ชื่อผู้ใช้ (ไม่มี quickResult แล้ว) -->
+  <div class="card-top">
+    <div class="card-header">
+      <div class="brand-badge">✓</div>
+      <div>
+        <div class="card-title">ยินดีต้อนรับ</div>
+        <div class="card-sub">หาก Admin ตั้งแนวทางไว้ คุณสามารถเปิดดูจากการ์ดด้านล่าง</div>
+      </div>
+      <div style="margin-left:auto; font-weight:600; color:#e6e8f1; white-space:nowrap">
+        User: <span id="username"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- การ์ดใบแนวทาง (กดแล้วพาไป lotto.html) -->
+  <div id="guideCards" class="guide-cards"></div>
+
+  <script>
+    /* ========== Session / Profile ========== */
+    const u = localStorage.getItem('user_logged_in');
+    if (!u) location.href = 'index.html';
+
+    const allUsers = JSON.parse(localStorage.getItem('users') || '{}');
+    const dispName = allUsers[u]?.displayName || u;
+    document.getElementById('username').textContent = dispName;
+    document.getElementById('avatar').textContent   = dispName[0]?.toUpperCase() || 'U';
+
+    /* ========== โหลด config (ยังรองรับโครงเก่า/ใหม่) ========== */
+    function upgradeToGuides(raw){
+      if (!raw) return { popupEnabled:false, guides:[] };
+      if (Array.isArray(raw.guides)) return raw;
+      return {
+        popupEnabled: !!raw.popupEnabled,
+        guides: [{ id:'g1', name:'ใบแนวทาง', enabled:true, image:raw.popupImage||'', layout:raw.layout||{}, gen:raw.gen||{} }]
+      };
+    }
+    function loadUserConfig(user){
+      const cfgs = JSON.parse(localStorage.getItem('user_configs')||'{}');
+      return upgradeToGuides(cfgs[user] || null);
+    }
+    const fullCfg = loadUserConfig(u);
+    const guides  = (fullCfg.guides || []).filter(g => g.enabled && g.image);
+
+    /* ========== เรนเดอร์การ์ด ========== */
+    function renderGuideCards(){
+      const wrap = document.getElementById('guideCards');
+      if (!wrap) return;
+
+      if (!guides.length){
+        wrap.innerHTML = `<div style="grid-column:1/-1;color:#9aa3c7">ยังไม่มีใบแนวทางจากผู้ดูแล</div>`;
+        return;
+      }
+
+      wrap.innerHTML = guides.map((g,i)=>`
+        <div class="guide-card">
+          <div class="head">
+            <span>${g.name || ('IMAGE '+(i+1))}</span>
+            <span class="badge ${g.enabled?'ok':'off'}">${g.enabled?'OPEN':'ปิด'}</span>
+          </div>
+          <div class="img-wrap">
+            <img src="${g.image}" alt="${g.name || 'guide'}" onclick="openAdvanced(${i})">
+            <button class="img-btn" onclick="openAdvanced(${i})">หน้าแนวทางหวย Random</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    renderGuideCards();
+
+    /* ========== ไปหน้าแนวทาง (ขั้นสูง) ========== */
+    function openAdvanced(i){
+      localStorage.setItem('preselect_guide_index', String(i));
+      location.href = 'lotto.html';
+    }
+    window.openAdvanced = openAdvanced;
+
+    /* ========== Logout ========== */
+    function logout(){ localStorage.removeItem('user_logged_in'); location.href = 'index.html'; }
+    window.logout = logout;
+
+    /* ========== พื้นหลังเลขลอย ========== */
+    (function makeFloatingNumbers(){
+      const wrap = document.getElementById('numBackdrop'); if (!wrap) return;
+      const COUNT = matchMedia('(max-width:600px)').matches ? 35 : 70;
+      for (let i = 0; i < COUNT; i++){
+        const d = document.createElement('div'); d.className = 'num';
+        const x = Math.random()*100, dur=14+Math.random()*16, delay=-Math.random()*dur, fs=12+Math.random()*18, a=0.05+Math.random()*0.08;
+        d.style.setProperty('--x',x+'vw'); d.style.setProperty('--dur',dur+'s'); d.style.setProperty('--delay',delay+'s'); d.style.setProperty('--fs',fs+'px'); d.style.setProperty('--a',a.toFixed(3));
+        const s = document.createElement('span'); s.textContent = Math.floor(Math.random()*10); d.appendChild(s); wrap.appendChild(d);
+      }
+    })();
+  </script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Clover Random</title>
+
+  <!-- Base theme (แชร์กับหน้าอื่น) -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Google Fonts (Thai-friendly + Numeric styles) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?
+    ?family=Bai+Jamjuree:wght@400;600;700
+    &family=Bebas+Neue
+    &family=Chakra+Petch:wght@400;600;700
+    &family=IBM+Plex+Sans+Thai:wght@400;600;700
+    &family=Inter:wght@400;600;700;800
+    &family=Itim
+    &family=Kodchasan:wght@400;600;700
+    &family=Kanit:wght@400;600;700;800
+    &family=Mitr:wght@300;400;600;700
+    &family=Noto+Sans+Thai:wght@400;600;700
+    &family=Noto+Serif+Thai:wght@400;600;700
+    &family=Oswald:wght@400;600;700
+    &family=Prompt:wght@400;600;700;800
+    &family=Pridi:wght@400;600;700
+    &family=Roboto+Mono:wght@400;600;700
+    &family=Sarabun:wght@400;600;700
+    &family=Sriracha
+    &display=swap" rel="stylesheet">
+
+  <!-- Page styles (เฉพาะหน้า lotto) -->
+  <style>
+    /* ===== Light theme overrides for this page ===== */
+    :root{
+      --accent:#7b61ff;
+      --accent-2:#b06cff;
+      --ink:#1b1e28;
+      --muted:#7a8096;
+      --line:#e8e8ef;
+      --bg-soft:#f7f7fb;
+      --pill:#f1f0f8;
+      --ok:#2ecc71;
+    }
+    body{ background:var(--bg-soft); color:var(--ink) }
+    .topbar{ background:#fff; border-color:var(--line); color:var(--ink) }
+    .topbar .title{ color:var(--ink) }
+    .btn{ background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#fff }
+    .btn.btn-ghost{ background:transparent; color:var(--muted); border:1px solid var(--line) }
+    .card{ background:#fff; border:1px solid var(--line); color:var(--ink) }
+    .card::before{ display:none }
+    .card-sub{ color:var(--muted) }
+
+    /* ===== Layout ===== */
+    .page{
+      width:min(1200px,96vw);
+      margin-inline:auto;
+      display:grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap:24px;
+    }
+    .info-line{
+      display:flex; gap:18px; align-items:center; color:var(--muted);
+      font-size:14px; margin:6px 0 12px;
+    }
+    .dot{ width:6px; height:6px; border-radius:50%; background:var(--accent); display:inline-block; margin-right:6px }
+
+    /* Tabs */
+    .tabs{ display:flex; gap:22px; padding:0 4px; margin-bottom:10px }
+    .tab{ position:relative; color:var(--muted); font-weight:700; letter-spacing:.3px; cursor:pointer }
+    .tab.active{ color:var(--accent) }
+    .tab.active::after{
+      content:""; position:absolute; left:0; right:0; bottom:-8px; height:2px; background:var(--accent);
+    }
+
+    /* Guide image box */
+    .img-wrap{ border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#000 }
+    .guide-img{
+      width:100%;
+      aspect-ratio:1/1;     /* ทำให้จัตุรัส */
+      object-fit:contain;   /* ไม่บิดรูป */
+      display:block;
+      background:transparent;
+      border-radius:12px;
+    }
+
+    /* Right panel (รายการห้อง) */
+    .panel{ border:1px solid var(--line); border-radius:12px; background:#fff; overflow:hidden; display:flex; flex-direction:column; height:100% }
+    .panel-head{ padding:14px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:10px }
+    .sets{ display:flex; gap:18px; align-items:center }
+    .set{ color:var(--accent); font-weight:800; cursor:pointer }
+    .days{ color:var(--muted); font-size:12px }
+    .panel-body{ padding:8px 0; overflow:auto; max-height:540px }
+    .row-item{ display:grid; grid-template-columns:28px 1fr auto; align-items:center; gap:8px; padding:10px 16px; border-bottom:1px solid var(--line) }
+    .time{ color:var(--muted); font-weight:700 }
+    .label{ font-weight:600 }
+    .row-item:hover{ background:#faf9ff }
+    .panel-foot{ padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--line) }
+    .all{ display:flex; align-items:center; gap:8px; color:var(--muted) }
+
+    /* Result grid & pill */
+    .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:10px; margin-top:12px }
+    .pill{ text-align:center; padding:10px 8px; border-radius:12px; font-weight:800; background:var(--pill); border:1px solid var(--line); letter-spacing:1px }
+
+    /* Result image preview (จัตุรัสเสมอ) */
+    .result-preview-square{
+      width:min(1200px,100%);
+      aspect-ratio:1/1;
+      background:transparent;
+      border-radius:12px;
+      overflow:hidden;
+      position:relative;
+      margin:0 auto;
+    }
+    .result-preview-square > .popup-img{
+      width:100%; height:100%;
+      object-fit:contain;
+      display:block;
+      border:1px solid #fff; /* กรอบบาง ๆ ให้รูปตัดกับพื้นหลัง */
+      border-radius:12px;
+      background:#000;
+    }
+
+    /* Modal (ผลสุ่ม) ใช้สไตล์พื้นฐานจาก style.css; แค่ปรับสีให้เข้ากับโทนสว่าง */
+    .modal-card{ background:#fff; border:1px solid var(--line) }
+  </style>
+</head>
+
+<body>
+  <!-- ========== Nice Alert (กลางจอ) ========== -->
+  <div id="niceModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card small" style="max-width:420px">
+      <div class="modal-head"><strong id="niceTitle">แจ้งเตือน</strong></div>
+      <div class="modal-body"><p id="niceMsg" style="margin:0; text-align:center; color:#444"></p></div>
+      <div class="modal-foot" style="justify-content:center; gap:12px">
+        <button class="btn btn-ghost" id="niceCancel" style="display:none">ยกเลิก</button>
+        <button class="btn" id="niceOk">ตกลง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Topbar ========== -->
+  <div class="topbar">
+    <div class="title" id="userTitle">User</div>
+    <div class="right">
+      <div class="meta" style="color:var(--muted)">
+        <span id="today"></span>&nbsp;<span id="nowTime"></span>
+      </div>
+      <button class="btn btn-ghost" onclick="location.href='home.html'">HOME</button>
+      <button class="btn btn-ghost" onclick="logout()">LOGOUT</button>
+    </div>
+  </div>
+
+  
+  <!-- ========== Main content ========== -->
+  <div class="page">
+    <!-- Left: ภาพแนวทาง -->
+    <div>
+      <div class="info-line">
+        <div id="userNameTop" style="font-weight:800"></div>
+        <span><span class="dot"></span><span id="dateText"></span></span>
+        <span><span class="dot"></span><span id="timeText"></span></span>
+      </div>
+
+      <div id="tabs" class="tabs"></div>
+
+      <div class="img-wrap">
+        <img id="guideImg" class="guide-img" alt="ใบแนวทาง" />
+      </div>
+    </div>
+
+    <!-- Right: รายการห้อง -->
+    <div class="panel">
+      <div class="panel-head">
+        <div style="display:flex; align-items:center; gap:18px">
+          <strong style="letter-spacing:.3px">รายการหวย</strong>
+          <span id="dayNote" class="days"></span>
+        </div>
+        <div class="sets">
+          <span id="set1" class="set">SET 1</span>
+          <span id="set2" class="set">SET 2</span>
+          <span id="set3" class="set">Thai</span>
+          <span id="set4" class="set">Plus</span>
+        </div>
+      </div>
+
+      <div id="marketList" class="panel-body"></div>
+
+      <div class="panel-foot">
+        <label class="all"><input id="allToggle" type="checkbox" /> All</label>
+        <button id="btnCreate" class="btn">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Result Modal (สุ่ม + ดาวน์โหลด) ========== -->
+  <div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="guideTitle" style="font-weight:800">ผลสุ่มแนวทาง</div>
+        <button class="btn btn-ghost" onclick="closeModal()">ปิด</button>
+      </div>
+
+      <div class="modal-body" >
+        <div class="meta" id="metaText"></div>
+        <div class="result-preview-square">
+        <img id="composedPreview" class="popup-img" alt="รูปแนวทางพร้อมตัวเลข" style="margin-top:8px" />
+        <div id="guideResult" class="grid" style="margin-top:12px"></div>
+        <canvas id="composeCanvas" style="display:none"></canvas>
+      </div>
+      
+      <div class="row" style="gap:10px; margin-top:12px">
+        <button id="btnPrev" class="btn btn-ghost">◀ ก่อนหน้า</button>
+        <button id="btnRollMore" class="btn">สุ่มอีก</button>
+        <button id="btnNext" class="btn btn-ghost">ถัดไป ▶</button>
+        <button class="btn btn-ghost" onclick="copyQuick()">คัดลอกเลข</button>
+        <button class="btn" onclick="downloadImageResult()">ดาวน์โหลด</button>
+      </div>
+
+      <div class="panel-foot" style="margin-top:12px">
+        <label class="all"><input id="allToggle" type="checkbox" /> All</label>
+        <button id="btnDownloadAll" class="btn">Download All (ZIP)</button>
+      </div>
+    </div>
+  </div>
+</div>
+  
+<!-- ========== Scripts ========== -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="./lotto.js"></script>
+</body>
+</html>

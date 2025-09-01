@@ -1,0 +1,223 @@
+/* =========================================================
+   THEME TOKENS
+   ========================================================= */
+:root{
+  --bg:#0f1220;
+  --surface:#171a2b;
+  --surface-2:#1e2240;
+  --text:#e6e8f1;
+  --muted:#a6abc8;
+
+  --primary:#7aa2ff;    /* pastel blue   */
+  --secondary:#ff9bd4;  /* pastel pink   */
+  --accent:#7ef6d6;     /* mint          */
+  --danger:#ff6b6b;
+
+  --radius:16px;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+  --ring:0 0 0 4px rgba(122,162,255,.18);
+}
+
+/* =========================================================
+   BASE
+   ========================================================= */
+*{ box-sizing:border-box }
+html,body{ height:100% }
+body{
+  margin:0;
+  font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans",Arial;
+  background:
+    radial-gradient(1200px 1200px at 20% -10%, rgba(122,162,255,.20), transparent 40%),
+    radial-gradient(1000px 1000px at 120% 10%, rgba(255,155,212,.18), transparent 35%),
+    linear-gradient(180deg,#0c0f1a,#0f1220);
+  color:var(--text);
+  display:grid; place-items:center;
+  padding:24px;
+}
+
+/* =========================================================
+   CARD
+   ========================================================= */
+.card{
+  width:min(420px,92vw);
+  background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01)),var(--surface);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+  position:relative;
+}
+
+/* Pastel edge highlight */
+.card::before{
+  content:"";
+  position:absolute; inset:0;
+  padding:1px; border-radius:inherit;
+  background:linear-gradient(135deg,var(--primary),var(--secondary),var(--accent));
+  /* dual mask */
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite:exclude; -webkit-mask-composite:xor;
+  opacity:.35; pointer-events:none;
+}
+
+/* Header */
+.card-header{ padding:28px 28px 16px; display:flex; gap:14px; align-items:center }
+.brand-badge{
+  width:42px; height:42px; border-radius:12px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  display:grid; place-items:center; color:#0b1233; font-weight:800;
+  box-shadow:0 8px 24px rgba(122,162,255,.35);
+}
+.card-title{ font-size:20px; font-weight:700; letter-spacing:.3px }
+.card-sub{ color:var(--muted); font-size:14px }
+
+/* =========================================================
+   FORM
+   ========================================================= */
+.card-body{ padding:16px 28px 28px }
+.field{ display:flex; flex-direction:column; gap:8px; margin:14px 0 18px }
+.label{ font-size:13px; color:var(--muted) }
+
+.input{
+  background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.12)),var(--surface-2);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;
+  color:var(--text);
+  padding:12px 14px;
+  outline:none;
+  transition:box-shadow .2s, border-color .2s;
+}
+.input::placeholder{ color:#778 }
+.input:focus{ border-color:rgba(122,162,255,.7); box-shadow:var(--ring) }
+
+/* =========================================================
+   BUTTONS & ROWS
+   ========================================================= */
+.row{ display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+
+.btn{
+  flex:1; padding:12px 14px; border-radius:12px; border:0;
+  color:#0b1233; font-weight:700; cursor:pointer;
+  background:linear-gradient(135deg,var(--primary),var(--accent));
+  box-shadow:0 10px 24px rgba(122,162,255,.35);
+  transition:transform .12s ease, box-shadow .12s ease, filter .12s;
+}
+.btn:hover{ transform:translateY(-2px); filter:brightness(1.05) }
+.btn:active{ transform:translateY(0) scale(.99) }
+
+.btn-ghost{
+  flex:0 0 auto;
+  background:transparent; color:var(--muted);
+  border:1px solid rgba(255,255,255,.08);
+}
+.btn-ghost:hover{ color:var(--text) }
+
+.badge{
+  font-size:12px; font-weight:700; color:#0b1233;
+  background:linear-gradient(135deg,var(--secondary),var(--accent));
+  padding:4px 8px; border-radius:999px;
+}
+.danger{ background:linear-gradient(135deg,var(--danger),#ffb0b0); color:#210 }
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+.meta{ display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-top:8px }
+.link{ color:var(--primary); text-decoration:none }
+.link:hover{ text-decoration:underline }
+
+/* Table-ish list (เผื่อใช้ในหน้า dashboard) */
+.list{ margin-top:16px; border:1px solid rgba(255,255,255,.08); border-radius:12px; overflow:hidden }
+.list .row{
+  padding:12px 14px; display:grid; grid-template-columns:1fr auto; align-items:center;
+  background:rgba(255,255,255,.02); border-bottom:1px solid rgba(255,255,255,.06);
+}
+
+/* =========================================================
+   TOPBAR
+   ========================================================= */
+.topbar{
+  width:min(860px,96vw);
+  background:var(--surface);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:14px;
+  padding:12px 16px; margin-bottom:18px;
+  display:flex; justify-content:space-between; align-items:center;
+  box-shadow:var(--shadow);
+}
+.topbar .title{ font-weight:800 }
+.topbar .right{ display:flex; gap:10px; align-items:center }
+.avatar{
+  width:34px; height:34px; border-radius:10px;
+  background:linear-gradient(135deg,var(--primary),var(--secondary));
+  display:grid; place-items:center; color:#0b1233; font-weight:800;
+}
+
+/* =========================================================
+   MODAL (Generic)
+   ========================================================= */
+.modal-backdrop{
+  position:fixed; inset:0; padding:18px;
+  background:rgba(0,0,0,.55);
+  display:none; align-items:center; justify-content:center;
+  z-index:9990;
+}
+.modal-backdrop.show{ display:flex }
+
+.modal-card{
+  width:min(720px,96vw);
+  background:var(--surface);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:16px; box-shadow:var(--shadow); overflow:hidden;
+}
+.modal-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 16px; border-bottom:1px solid rgba(255,255,255,.08);
+}
+.modal-body{ padding:16px }
+.modal-foot{
+  padding:12px 16px; border-top:1px solid rgba(255,255,255,.08);
+  display:flex; gap:10px; justify-content:flex-end;
+}
+.modal-img{
+  width:100%; max-height:360px; object-fit:contain;
+  background:#0f1220; border:1px solid rgba(255,255,255,.08); border-radius:12px;
+}
+
+/* =========================================================
+   NICE ALERT (ศูนย์กลางจอ)
+   ========================================================= */
+#niceModal{
+  position:fixed; inset:0; padding:18px;
+  background:rgba(0,0,0,.55);
+  display:none; align-items:center; justify-content:center;
+  z-index:10000;
+}
+#niceModal.show{ display:flex }
+#niceModal .modal-card{
+  width:min(360px,92vw);
+  margin:0; position:relative; top:auto; left:auto; transform:none;
+}
+#niceOk.btn{
+  background:linear-gradient(135deg,#7bdaf3,#9ef3b0);
+  color:#0b1220; border:0;
+}
+#niceOk.btn:hover{ filter:brightness(.95) }
+
+/* =========================================================
+   FLOATING NUMBERS BACKDROP
+   ========================================================= */
+#numBackdrop{
+  position:fixed; inset:0; overflow:hidden;
+  pointer-events:none; z-index:0; /* อยู่หลังการ์ด */
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+@media (max-width:420px){
+  .card-header{ padding:22px 20px 12px }
+  .card-body{ padding:12px 20px 20px }
+}
+

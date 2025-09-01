@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Clover Login</title>
+
+  <!-- ธีมหลัก -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- ====== สไตล์เฉพาะหน้า User Login ====== -->
+  <style>
+    /* --- ข้อความผิดพลาด / ปุ่มไอคอน --- */
+    .error{ color:#ff6b6b; font-size:13px; margin-top:8px; text-align:center }
+    .row-inline{ display:flex; gap:8px; align-items:center }
+    .btn-icon{
+      padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.08);
+      background:transparent; color:#a6abc8; cursor:pointer
+    }
+    .btn-icon:focus-visible{ outline:none; box-shadow:var(--ring,0 0 0 4px rgba(122,162,255,.18)); }
+
+    /* --- กล่องช่วยเหลือ LINE OA --- */
+    .alert{
+      margin-top:10px; padding:12px 14px; border-radius:12px;
+      border:1px solid #2c374d;
+      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      color:#e6e9ff; text-align:center;
+      box-shadow:0 8px 24px rgba(0,0,0,.25);
+    }
+    .alert.hidden{ display:none }
+    .alert-title{ font-weight:800; margin-bottom:6px; color:#ffd2d2 }
+    .alert-text{ color:#cdd5f6; line-height:1.6 }
+    .alert .btn-line{
+      margin-top:8px; padding:8px 12px; border-radius:10px;
+      background:#06c755; color:#08131a; font-weight:800; border:none; cursor:pointer;
+      text-decoration:none; display:inline-block;
+    }
+    .alert .btn-line:hover{ filter:brightness(1.05) }
+    .qr-wrap{ margin-top:10px; display:flex; justify-content:center }
+    .qr-wrap img{
+      width:120px; height:120px; border-radius:8px;
+      border:1px solid rgba(255,255,255,.12); background:#000;
+    }
+
+    /* --- พื้นหลังตัวเลขลอย --- */
+    #numBackdrop{ position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:0 }
+    .num{
+      position:absolute; left:var(--x,50vw); top:110vh;
+      animation:rise var(--dur,18s) linear infinite; animation-delay:var(--delay,0s);
+      opacity:0;
+    }
+    .num>span{
+      display:block; font-weight:800; font-size:var(--fs,16px);
+      color:rgba(255,255,255,var(--a,.08));
+      text-shadow:0 1px 2px rgb(255 255 255);
+      filter:blur(.2px);
+      animation:sway calc(var(--dur,18s)/2) ease-in-out infinite alternate;
+    }
+    @keyframes rise{
+      0%{top:110vh;opacity:0} 10%{opacity:.45} 90%{opacity:.45} 100%{top:-20vh;opacity:0}
+    }
+    @keyframes sway{ from{transform:translateX(-12px) rotate(-8deg)} to{transform:translateX(12px) rotate(8deg)} }
+
+    /* ให้การ์ดอยู่เหนือพื้นหลัง */
+    .card{ position:relative; z-index:1 }
+  </style>
+</head>
+<body>
+  <!-- ===== พื้นหลังตัวเลขลอย ===== -->
+  <div id="numBackdrop" aria-hidden="true"></div>
+
+  <!-- ===== การ์ดล็อกอิน ===== -->
+  <div class="card" role="dialog" aria-labelledby="ttl" aria-describedby="subttl">
+    <div class="card-header">
+      <div class="brand-badge">U</div>
+      <div>
+        <div class="card-title" id="ttl">USER CLOVER</div>
+        <div class="card-sub" id="subttl">เข้าสู่ระบบ</div>
+      </div>
+    </div>
+
+    <form id="loginForm" class="card-body" autocomplete="off" novalidate>
+      <!-- ชื่อผู้ใช้ -->
+      <div class="field">
+        <label class="label" for="user">ชื่อผู้ใช้</label>
+        <input id="user" class="input" placeholder="Username" inputmode="latin" required />
+      </div>
+
+      <!-- รหัสผ่าน + toggle -->
+      <div class="field">
+        <label class="label" for="pass">รหัสผ่าน</label>
+        <div class="row-inline" style="width:100%">
+          <input id="pass" class="input" type="password" placeholder="Password" required style="flex:1" />
+          <button type="button" class="btn-icon" id="togglePwd" aria-label="แสดง/ซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+        </div>
+      </div>
+
+      <!-- ปุ่มหลัก -->
+      <div class="row" style="margin-top:6px">
+        <button class="btn" type="submit">เข้าสู่ระบบ</button>
+        <button class="btn btn-ghost" type="button" id="btnContact">ติดต่อ LINE</button>
+      </div>
+
+      <div class="meta"><span>ยังไม่มีบัญชี? ติดต่อผู้ดูแล</span></div>
+      <div id="err" class="error" role="alert" aria-live="polite"></div>
+
+      <!-- กล่องช่วยเหลือ (แสดงเมื่อเข้าสู่ระบบผิด) -->
+      <div id="loginHelp" class="alert hidden" role="note" aria-live="polite">
+        <div class="alert-title">เข้าสู่ระบบไม่สำเร็จ</div>
+        <div class="alert-text">หากลืมรหัสผ่านหรือมีปัญหา สามารถติดต่อผู้ดูแลได้ทาง LINE</div>
+        <a id="lineBtn" class="btn-line" href="#" target="_blank" rel="noopener">แอด LINE OA</a>
+        <div id="lineQR" class="qr-wrap"></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===== Modal: LINE OA ===== -->
+  <div id="lineModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:420px">
+      <div class="modal-head">
+        <strong>ติดต่อ Admin (LINE)</strong>
+        <button class="btn btn-ghost" type="button" id="lineCloseTop">ปิด</button>
+      </div>
+      <div class="modal-body" style="text-align:center">
+        <img id="lineQr" src="" alt="LINE OA QR"
+             style="width:200px;height:200px;border-radius:12px;border:1px solid rgba(255,255,255,.08)">
+        <div class="meta" style="justify-content:center;margin-top:12px">
+          <span>สแกน QR หรือกดปุ่มด้านล่าง</span>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:center;gap:10px">
+        <a id="lineLink" class="btn" href="#" target="_blank" rel="noopener">เปิดแชท LINE</a>
+        <button class="btn btn-ghost" type="button" id="lineClose">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== สคริปต์หน้า User Login ===== -->
+  <script>
+    /* ------------------------------------------------------------------
+     * 0) ค่าคงที่/ลิงก์ (ปรับเป็นของคุณเองได้)
+     * ------------------------------------------------------------------ */
+    const USER_HOME    = 'home.html';
+    const LINE_QR_URL  = 'https://qr-official.line.me/gs/M_620sskek_GW.png?oat_content=qr';
+    const LINE_OA_URL  = 'https://lin.ee/YPqj6xt';
+
+    /* ------------------------------------------------------------------
+     * 1) Utilities
+     * ------------------------------------------------------------------ */
+    const $ = (s) => document.querySelector(s);
+    const fmtWait = (ms) => `${Math.ceil(ms/1000)} วินาที`;
+
+    /** รองรับโครง users เก่า → ใหม่ */
+    function getUsersCompat(){
+      const raw = JSON.parse(localStorage.getItem('users') || '{}');
+      const out = {};
+      for (const k of Object.keys(raw)){
+        const v = raw[k];
+        out[k] = (v && typeof v === 'object')
+          ? { password:String(v.password||''), displayName:String(v.displayName||k) }
+          : { password:String(v||''),          displayName:k };
+      }
+      return out;
+    }
+    (function migrateUsersOnce(){
+      localStorage.setItem('users', JSON.stringify(getUsersCompat()));
+    })();
+
+    /* ------------------------------------------------------------------
+     * 2) DOM refs
+     * ------------------------------------------------------------------ */
+    const form   = $('#loginForm');
+    const userEl = $('#user');
+    const passEl = $('#pass');
+    const errEl  = $('#err');
+
+    const helpBox = $('#loginHelp');
+    const lineBtn = $('#lineBtn');
+    const lineQR  = $('#lineQR');
+
+    // Modal LINE OA
+    const lineModal    = $('#lineModal');
+    const btnContact   = $('#btnContact');
+    const lineClose    = $('#lineClose');
+    const lineCloseTop = $('#lineCloseTop');
+    const lineQrImg    = $('#lineQr');
+    const lineLinkA    = $('#lineLink');
+
+    /* ------------------------------------------------------------------
+     * 3) Redirect ถ้าเข้าสู่ระบบแล้ว
+     * ------------------------------------------------------------------ */
+    if (localStorage.getItem('user_logged_in')) location.href = USER_HOME;
+
+    /* ------------------------------------------------------------------
+     * 4) เตรียม LINE OA (ปุ่ม/QR)
+     * ------------------------------------------------------------------ */
+    (function initLineHelp(){
+      lineBtn && (lineBtn.href = LINE_OA_URL);
+      if (lineQR && LINE_QR_URL){
+        const img = new Image();
+        img.src = LINE_QR_URL;
+        img.alt = 'สแกนเพื่อแอด LINE OA';
+        lineQR.appendChild(img);
+      }
+    })();
+
+    // เปิด/ปิดโมดัล LINE
+    function openLineModal(){
+      lineQrImg.src = LINE_QR_URL;
+      lineLinkA.href= LINE_OA_URL;
+      lineModal.classList.add('show');
+    }
+    function closeLineModal(){ lineModal.classList.remove('show'); }
+
+    btnContact?.addEventListener('click', openLineModal);
+    lineClose?.addEventListener('click', closeLineModal);
+    lineCloseTop?.addEventListener('click', closeLineModal);
+    lineModal?.addEventListener('click', (e)=>{ if (e.target.id === 'lineModal') closeLineModal(); });
+
+    /* ------------------------------------------------------------------
+     * 5) UX จิปาถะ
+     * ------------------------------------------------------------------ */
+    // เติม username ล่าสุด + โฟกัส
+    const last = localStorage.getItem('last_user');
+    if (last) userEl.value = last;
+    (userEl.value ? passEl : userEl).focus();
+
+    // Toggle password visibility + ไอคอน
+    $('#togglePwd').addEventListener('click', ()=>{
+      const isPwd = passEl.type === 'password';
+      passEl.type = isPwd ? 'text' : 'password';
+      // เปลี่ยนไอคอนเล็กน้อย
+      document.getElementById('togglePwd').textContent = isPwd ? '🙈' : '👁️';
+    });
+
+    // แสดง/ซ่อนกล่องช่วยเหลือ
+    function showLineHelp(msg){ if (msg) errEl.textContent = msg; helpBox?.classList.remove('hidden'); }
+    function hideLineHelp(){ helpBox?.classList.add('hidden'); errEl.textContent = ''; }
+
+    /* ------------------------------------------------------------------
+     * 6) ระบบล็อกชั่วคราวเมื่อพลาดหลายครั้ง
+     * ------------------------------------------------------------------ */
+    const FAIL_PREFIX = 'user_login_fail:';
+    const LOCK_PREFIX = 'user_lock_until:';
+    const lockKey = (u)=> LOCK_PREFIX + u;
+    const failKey = (u)=> FAIL_PREFIX + u;
+
+    function isLocked(u){
+      const until = parseInt(localStorage.getItem(lockKey(u)) || '0', 10);
+      const now = Date.now();
+      return now < until ? (until - now) : 0;
+    }
+    function registerFail(u){
+      const fails = (parseInt(localStorage.getItem(failKey(u)) || '0', 10) || 0) + 1;
+      localStorage.setItem(failKey(u), String(fails));
+      if (fails >= 5){
+        const lockMs = 5 * 60 * 1000; // 2 นาที
+        localStorage.setItem(lockKey(u), String(Date.now() + lockMs));
+        localStorage.removeItem(failKey(u));
+      }
+    }
+    function clearFail(u){
+      localStorage.removeItem(failKey(u));
+      localStorage.removeItem(lockKey(u));
+    }
+
+    /* ------------------------------------------------------------------
+     * 7) เข้าสู่ระบบ
+     * ------------------------------------------------------------------ */
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      hideLineHelp();
+
+      const u = userEl.value.trim();
+      const p = passEl.value;
+
+      if (!u || !p){
+        showLineHelp('กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบ');
+        (!u ? userEl : passEl).focus();
+        return;
+      }
+
+      // ตรวจล็อกชั่วคราว
+      const remain = isLocked(u);
+      if (remain > 0){
+        showLineHelp(`พยายามผิดหลายครั้ง โปรดลองอีกครั้งใน ${fmtWait(remain)}`);
+        return;
+      }
+
+      const users = getUsersCompat();
+      const rec   = users[u];
+
+      if (!rec){
+        registerFail(u);
+        showLineHelp('ไม่พบบัญชีผู้ใช้');
+        return;
+      }
+      if (String(rec.password) !== p){
+        registerFail(u);
+        showLineHelp('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+        passEl.select();
+        return;
+      }
+
+      // สำเร็จ
+      clearFail(u);
+      localStorage.setItem('user_logged_in', u);
+      localStorage.setItem('last_user', u);
+      location.href = USER_HOME;
+    });
+
+    /* ------------------------------------------------------------------
+     * 8) พื้นหลังตัวเลขลอย (สร้างครั้งเดียวเมื่อโหลด)
+     * ------------------------------------------------------------------ */
+    (function makeFloatingNumbers(){
+      const wrap = document.getElementById('numBackdrop');
+      if (!wrap) return;
+      const COUNT = window.matchMedia('(max-width:600px)').matches ? 35 : 70;
+      for (let i = 0; i < COUNT; i++){
+        const d = document.createElement('div');
+        d.className = 'num';
+        const x     = Math.random() * 100;          // vw
+        const dur   = 14 + Math.random() * 16;      // 14–30s
+        const delay = -Math.random() * dur;         // กระจายจังหวะ
+        const fs    = 12 + Math.random() * 18;      // 12–30px
+        const a     = 0.05 + Math.random() * 0.08;  // 0.05–0.13
+        d.style.setProperty('--x', x + 'vw');
+        d.style.setProperty('--dur', dur + 's');
+        d.style.setProperty('--delay', delay + 's');
+        d.style.setProperty('--fs', fs + 'px');
+        d.style.setProperty('--a', a.toFixed(3));
+        const s = document.createElement('span');
+        s.textContent = Math.floor(Math.random() * 10);
+        d.appendChild(s);
+        wrap.appendChild(d);
+      }
+    })();
+  </script>
+</body>
+</html>
+
+
+
+

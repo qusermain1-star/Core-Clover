@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Clover Login</title>
+
+  <!-- ใช้สไตล์หลักของโปรเจกต์ -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- ===== Page-only styles ===== -->
+  <style>
+    /* ---------- Small helpers ---------- */
+    .error{ color:#ff6b6b; font-size:13px; margin-top:8px; text-align:center }
+    .row-inline{ display:flex; gap:8px; align-items:center; width:100% }
+    .row-inline .input{ flex:1 }                     /* ให้ช่องรหัสผ่านยืดเต็ม */
+    .btn-icon{
+      padding:10px 12px; border-radius:12px; border:1px solid rgba(0,0,0,.08);
+      background:#fff; color:#555; cursor:pointer;
+    }
+
+    /* การ์ดให้อยู่เหนือพื้นหลังตัวเลขลอย */
+    .card{ position:relative; z-index:1; }
+
+    /* ---------- Floating numbers (พื้นหลังตัวเลขลอย) ---------- */
+    #numBackdrop{
+      position:fixed; inset:0; overflow:hidden;
+      pointer-events:none; z-index:0;               /* อยู่หลังการ์ด */
+    }
+    .num{
+      position:absolute;
+      left:var(--x, 50vw);
+      top:110vh;                                    /* เริ่มล่างจอ */
+      opacity:0;
+      animation:rise var(--dur, 22s) linear infinite;
+      animation-delay:var(--delay, 0s);
+      will-change:transform, top, opacity;
+    }
+    .num>span{
+      display:block;
+      font-weight:800;
+      font-size:var(--fs,16px);
+      color:rgba(255,255,255,var(--a,.08));
+      text-shadow:0 1px 2px rgb(255, 255, 255);         /* ให้อ่านได้บนพื้นเข้ม */
+      filter:blur(.2px);
+      animation:sway calc(var(--dur,18s)/2) ease-in-out infinite alternate;
+    }
+    @keyframes rise{
+      0%   { top:110vh; opacity:0 }
+      10%  { opacity:.55 }
+      90%  { opacity:.55 }
+      100% { top:-20vh; opacity:0 }
+    }
+    @keyframes sway{
+      from { transform:translateX(-12px) rotate(-8deg) }
+      to   { transform:translateX( 12px) rotate( 8deg) }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- พื้นหลังตัวเลขลอย -->
+  <div id="numBackdrop" aria-hidden="true"></div>
+
+  <!-- การ์ดล็อกอิน -->
+  <div class="card" role="dialog" aria-labelledby="ttl" aria-describedby="subttl">
+    <div class="card-header">
+      <div class="brand-badge">A</div>
+      <div>
+        <div class="card-title" id="ttl">Admin Clover</div>
+        <div class="card-sub" id="subttl">เข้าสู่ระบบผู้ดูแล</div>
+      </div>
+    </div>
+
+    <form id="loginForm" class="card-body" autocomplete="off" novalidate>
+      <!-- ชื่อผู้ใช้ -->
+      <div class="field">
+        <label class="label" for="adminUser">ชื่อผู้ใช้</label>
+        <input id="adminUser" class="input" placeholder="Username" inputmode="latin" required />
+      </div>
+
+      <!-- รหัสผ่าน + toggle -->
+      <div class="field">
+        <label class="label" for="adminPass">รหัสผ่าน</label>
+        <div class="row-inline">
+          <input id="adminPass" class="input" type="password" placeholder="Password" required />
+          <button type="button" class="btn-icon" id="togglePwd" aria-label="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+        </div>
+      </div>
+
+      <!-- ปุ่มหลัก -->
+      <div class="row" style="margin-top:6px">
+        <button class="btn" type="submit">เข้าสู่ระบบ</button>
+        <button class="btn btn-ghost" type="button" onclick="location.href='../user/index.html'">ไปหน้า User</button>
+      </div>
+
+      <!-- meta + error -->
+      <div class="meta" style="margin-top:6px">
+        <span>Tip: admin</span>
+        <a class="link" href="#" onclick="alert('ติดต่อผู้ดูแลสูงสุด')"></a>
+      </div>
+      <div id="err" class="error" role="alert" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <!-- ===== Page scripts ===== -->
+  <script>
+    /* ==================== Guard: already logged in ==================== */
+    if (localStorage.getItem('admin_logged_in') === '1') {
+      location.href = 'dashboard.html';
+    }
+
+    /* ==================== Shorthands ==================== */
+    const $ = (s) => document.querySelector(s);
+
+    /* ==================== DOM refs ==================== */
+    const form   = $('#loginForm');
+    const userEl = $('#adminUser');
+    const passEl = $('#adminPass');
+    const errEl  = $('#err');
+
+    /* ==================== Password toggle ==================== */
+    $('#togglePwd').addEventListener('click', () => {
+      passEl.type = (passEl.type === 'password') ? 'text' : 'password';
+    });
+    userEl.focus();
+
+    /* ==================== Brute-force lock (2 mins after 5 fails) ==================== */
+    const FAIL_KEY = 'admin_login_fail';
+    const LOCK_KEY = 'admin_lock_until';
+
+    const isLocked = () => {
+      const until = parseInt(localStorage.getItem(LOCK_KEY) || '0', 10);
+      const now = Date.now();
+      return now < until ? (until - now) : 0;
+    };
+    const registerFail = () => {
+      const fails = (parseInt(localStorage.getItem(FAIL_KEY) || '0', 10) || 0) + 1;
+      localStorage.setItem(FAIL_KEY, String(fails));
+      if (fails >= 5) {
+        localStorage.setItem(LOCK_KEY, String(Date.now() + 2*60*1000));
+        localStorage.removeItem(FAIL_KEY);
+      }
+    };
+    const clearFail = () => {
+      localStorage.removeItem(FAIL_KEY);
+      localStorage.removeItem(LOCK_KEY);
+    };
+    const fmtWait = (ms) => `${Math.ceil(ms/1000)} วินาที`;
+
+    /* ==================== Login submit ==================== */
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      errEl.textContent = '';
+
+      const remain = isLocked();
+      if (remain > 0) {
+        errEl.textContent = `พยายามผิดพลาดหลายครั้ง โปรดลองอีกครั้งใน ${fmtWait(remain)}`;
+        return;
+      }
+
+      const u = userEl.value.trim();
+      const p = passEl.value;
+
+      if (!u || !p) {
+        errEl.textContent = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่านให้ครบ';
+        (!u ? userEl : passEl).focus();
+        return;
+      }
+
+      // ตัวอย่าง credential ฝั่งหน้าเว็บ
+      if (u === 'admin' && p === 'admin123') {
+        clearFail();
+        localStorage.setItem('admin_logged_in', '1');
+        location.href = 'dashboard.html';
+      } else {
+        registerFail();
+        errEl.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+        passEl.select();
+      }
+    });
+
+    /* ==================== Floating numbers (once DOM ready) ==================== */
+    function makeFloatingNumbers(){
+      const wrap = document.getElementById('numBackdrop');
+      if (!wrap) return;
+
+      const COUNT = matchMedia('(max-width: 600px)').matches ? 45 : 90;
+      for (let i = 0; i < COUNT; i++) {
+        const d = document.createElement('div');
+        d.className = 'num';
+
+        const x     = Math.random() * 100;     // vw
+        const dur   = 16 + Math.random() * 16; // 16–32s
+        const delay = -Math.random() * dur;    // กระจายเฟส
+        const fs    = 14 + Math.random() * 18; // 14–32px
+        const a     = 0.10 + Math.random() * 0.08; // 0.10–0.18
+
+        d.style.setProperty('--x',     x + 'vw');
+        d.style.setProperty('--dur',   dur + 's');
+        d.style.setProperty('--delay', delay + 's');
+        d.style.setProperty('--fs',    fs + 'px');
+        d.style.setProperty('--a',     a.toFixed(3));
+
+        const span = document.createElement('span');
+        span.textContent = Math.floor(Math.random() * 10);
+        d.appendChild(span);
+
+        wrap.appendChild(d);
+      }
+    }
+    document.addEventListener('DOMContentLoaded', makeFloatingNumbers);
+  </script>
+</body>
+</html>
+
+
+
+
+
